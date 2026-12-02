@@ -686,6 +686,36 @@ input,select,textarea{font:inherit}
 #lessonFiles .res-list{grid-template-columns:1fr}
 @media (max-width:480px){ .res-list{grid-template-columns:1fr} .res__d span{display:none} }
 
+/* ============================================================ دخول التلاميذ */
+html.gate-on{overflow:hidden}
+html.gate-on body > :not(#gate){display:none !important}
+#gate{position:fixed; inset:0; z-index:500; display:grid; place-items:center; padding:20px; overflow-y:auto;
+  background:radial-gradient(ellipse at 25% 10%,rgba(92,225,230,.16),transparent 55%),radial-gradient(ellipse at 85% 90%,rgba(21,184,107,.12),transparent 55%),var(--ink-900);
+  transition:opacity .35s}
+#gate.is-out{opacity:0}
+.gate__card{width:min(430px,100%); padding:30px 26px 22px; border-radius:var(--r-lg); text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.03)); border:1px solid var(--line-2);
+  backdrop-filter:blur(16px); box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.gate__logo{width:170px; margin:0 auto 6px; display:block}
+.gate__card h1{font-size:1.6rem; margin:6px 0 4px}
+.gate__lead{color:var(--fg-dim); font-size:.95rem; margin:0 0 22px; line-height:1.8}
+.gate__f{display:grid; gap:7px; text-align:start; margin-bottom:16px}
+.gate__f > span{font-family:var(--f-head); font-weight:800; font-size:.95rem}
+.gate__f small{color:var(--fg-faint); font-size:.8rem}
+.gate__f input,.gate__f select{width:100%; padding:14px 14px; border-radius:var(--r); border:1px solid var(--line-2); background:rgba(5,14,22,.7); color:var(--fg); font:inherit; font-size:1.02rem}
+.gate__f input:focus,.gate__f select:focus{outline:none; border-color:var(--sky); box-shadow:0 0 0 3px rgba(92,225,230,.18)}
+.gate__f select option{background:var(--ink-800)}
+.gate__date{display:grid; grid-template-columns:1fr 1.5fr 1.1fr; gap:8px}
+.gate__date select{padding-inline:10px}
+.gate__err{margin:0 0 14px; padding:11px 14px; border-radius:var(--r-sm); background:rgba(255,107,129,.1); border:1px solid rgba(255,107,129,.35); color:#ffb3bf; font-size:.9rem; line-height:1.7; text-align:start}
+.gate__btn{width:100%; padding:15px; border-radius:var(--r-pill); border:0; background:var(--grad); color:#042033; font-family:var(--f-head); font-weight:900; font-size:1.1rem; cursor:pointer; box-shadow:0 12px 32px rgba(92,225,230,.3)}
+.gate__btn:disabled{opacity:.6; cursor:wait}
+.gate__help{display:inline-block; margin-top:16px; color:var(--fg-faint); font-size:.85rem; text-decoration:underline}
+.gate-out{gap:8px; background:none; border:0; cursor:pointer; color:inherit; font:inherit}
+.gate-out__x{color:var(--rose); font-weight:700}
+.topbar .gate-out .gate-out__x{display:inline}
+@media (max-width:420px){ .topbar__msg{display:none} .topbar__in{justify-content:flex-end} }
+
 /* ============================================================ شريط المعاينة */
 .preview-bar{position:sticky; top:0; z-index:200; padding:9px 16px; text-align:center; background:var(--gold); color:#2a2000; font-weight:700; font-size:.88rem}
 .preview-bar a{text-decoration:underline; margin-inline-start:8px}

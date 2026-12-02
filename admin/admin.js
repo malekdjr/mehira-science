@@ -57,6 +57,7 @@
     upload: '<path d="M5 20h14v-2H5zm0-10h4v6h6v-6h4l-7-7z"/>',
     check:  '<path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/>',
     menu:   '<path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/>',
+    users:  '<path d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 2c-2.3 0-7 1.2-7 3.5V19h14v-2.5C15 14.2 10.3 13 8 13zm8 0c-.3 0-.6 0-1 .1 1.2.8 2 2 2 3.4V19h6v-2.5c0-2.3-4.7-3.5-7-3.5z"/>',
     download: '<path d="M19 9h-4V3H9v6H5l7 7zM5 18v2h14v-2z"/>'
   };
   function icon(name) {
@@ -225,7 +226,7 @@
   const SECTION_NAMES = {
     fields: 'الدروس', schedule: 'الأفواج', centers: 'المراكز', contact: 'التواصل', bac: 'الباك',
     stats: 'الأرقام', features: 'المزايا', method: 'المنهجية', registration: 'التسجيلات',
-    quotes: 'الشهادات', faq: 'الأسئلة الشائعة', bot: 'المساعد', resources: 'الملخصات'
+    quotes: 'الشهادات', faq: 'الأسئلة الشائعة', bot: 'المساعد', resources: 'الملخصات', access: 'التلاميذ'
   };
 
   /* ===================================================== يوتيوب */
@@ -465,41 +466,87 @@
         file));
   }
 
-  /* حقل رابط يوتيوب مع معاينة */
+  /* رابط ملف Google Drive ← معرّف الملف */
+  function driveId(s) {
+    s = String(s || '').trim();
+    const m = s.match(/\/file\/d\/([\w-]{20,})/) || s.match(/[?&]id=([\w-]{20,})/);
+    if (m) return m[1];
+    return /^[\w-]{25,}$/.test(s) ? s : null;
+  }
+
+  /* حقل الفيديو: يوتيوب أو فيديو خاص بالمنصة (Google Drive) */
   function youtubeInput(unit, o = {}) {
+    let mode = unit.driveVideo ? 'drive' : 'youtube';
     const thumb = h('div', { class: 'yt__thumb' });
     const state = h('span', { class: 'chip' });
     const open = h('a', { class: 'btn btn--ghost btn--sm', target: '_blank', rel: 'noopener' }, icon('ext'), 'مشاهدة');
-    const input = h('input', { type: 'url', dir: 'ltr', placeholder: 'الصق رابط يوتيوب هنا: https://youtu.be/...' });
-    input.value = unit.video ? 'https://youtu.be/' + unit.video : '';
-    const paint = () => {
-      thumb.replaceChildren(unit.video
-        ? h('img', { src: `https://i.ytimg.com/vi/${unit.video}/mqdefault.jpg`, alt: '' })
-        : icon('video'));
-      state.className = 'chip ' + (unit.video ? 'chip--ok' : 'chip--muted');
-      state.textContent = unit.video ? 'فيديو مضاف' : 'لا يوجد فيديو';
-      open.hidden = !unit.video;
-      if (unit.video) open.href = 'https://www.youtube.com/watch?v=' + unit.video;
+    const input = h('input', { type: 'url', dir: 'ltr' });
+    const errMsg = h('small', { class: 'yt__err' });
+    const help = h('div', { class: 'vhelp' });
+    const tabs = h('div', { class: 'vtabs' });
+
+    const fill = () => {
+      input.value = mode === 'drive'
+        ? (unit.driveVideo ? `https://drive.google.com/file/d/${unit.driveVideo}/view` : '')
+        : (unit.video ? 'https://youtu.be/' + unit.video : '');
+      input.placeholder = mode === 'drive'
+        ? 'الصق رابط الفيديو من Google Drive: https://drive.google.com/file/d/...'
+        : 'الصق رابط يوتيوب هنا: https://youtu.be/...';
+      errMsg.textContent = mode === 'drive'
+        ? 'رابط غير صالح — من Google Drive: «مشاركة» ← «نسخ الرابط»'
+        : 'رابط غير صالح — انسخ الرابط من زر «مشاركة» في يوتيوب';
+      help.replaceChildren(...(mode === 'drive' ? [
+        h('b', null, 'فيديو خاص بالمنصة (لا يظهر على يوتيوب): '),
+        '1) ارفع الفيديو إلى Google Drive. ',
+        '2) زر «مشاركة» ← «أي شخص لديه الرابط» (عارض). ',
+        '3) ⚙️ في نفس النافذة أزل علامة «يمكن للعارضين التنزيل». ',
+        '4) «نسخ الرابط» والصقه هنا.'
+      ] : [h('b', null, 'يوتيوب: '), 'يُنصح باختيار «غير مُدرج / Unlisted» عند الرفع.']));
+      tabs.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b.dataset.m === mode));
+      input.classList.remove('is-bad');
     };
+    const paint = () => {
+      const has = unit.driveVideo || unit.video;
+      thumb.replaceChildren(unit.driveVideo
+        ? h('div', { class: 'yt__drive' }, icon('video'), h('small', null, 'Drive'))
+        : unit.video ? h('img', { src: `https://i.ytimg.com/vi/${unit.video}/mqdefault.jpg`, alt: '' }) : icon('video'));
+      state.className = 'chip ' + (has ? 'chip--ok' : 'chip--muted');
+      state.textContent = unit.driveVideo ? 'فيديو خاص بالمنصة' : unit.video ? 'فيديو يوتيوب' : 'لا يوجد فيديو';
+      open.hidden = !has;
+      open.href = unit.driveVideo ? `https://drive.google.com/file/d/${unit.driveVideo}/view` : unit.video ? 'https://www.youtube.com/watch?v=' + unit.video : '#';
+    };
+
+    [['youtube', 'يوتيوب'], ['drive', 'فيديو خاص بالمنصة']].forEach(([m, label]) => {
+      tabs.append(h('button', { type: 'button', 'data-m': m, onclick: () => { mode = m; fill(); } }, label));
+    });
+
     input.addEventListener('input', () => {
       const v = input.value.trim();
-      if (!v) { unit.video = ''; input.classList.remove('is-bad'); }
-      else {
-        const id = ytId(v);
+      if (!v) {
+        if (mode === 'drive') delete unit.driveVideo; else unit.video = '';
+        input.classList.remove('is-bad');
+      } else {
+        const id = mode === 'drive' ? driveId(v) : ytId(v);
         input.classList.toggle('is-bad', !id);
         if (!id) return;
-        unit.video = id;
+        /* نوع واحد لكل وحدة: الخاص يأخذ الأولوية */
+        if (mode === 'drive') { unit.driveVideo = id; unit.video = ''; }
+        else { unit.video = id; delete unit.driveVideo; }
       }
       markDirty(); paint();
       if (o.after) o.after();
     });
-    const clear = iconBtn('trash', 'حذف الفيديو', () => { input.value = ''; input.dispatchEvent(new Event('input')); }, { danger: true });
-    paint();
+    const clear = iconBtn('trash', 'حذف الفيديو', () => {
+      unit.video = ''; delete unit.driveVideo; input.value = '';
+      markDirty(); paint(); if (o.after) o.after();
+    }, { danger: true });
+    fill(); paint();
     return h('div', { class: 'yt' }, thumb,
       h('div', { class: 'yt__main' },
+        tabs,
         h('div', { class: 'yt__row' }, input, clear),
-        h('div', { class: 'yt__row yt__meta' }, state, open,
-          h('small', { class: 'yt__err' }, 'رابط غير صالح — انسخ الرابط من زر «مشاركة» في يوتيوب'))));
+        h('div', { class: 'yt__row yt__meta' }, state, open, errMsg),
+        help));
   }
 
   /* ===================================================== الصفحات */
@@ -521,7 +568,7 @@
   /* ---------------------------------------------- الرئيسية */
   function viewHome() {
     const units = allUnits();
-    const withVideo = units.filter(x => x.u.video).length;
+    const withVideo = units.filter(x => x.u.video || x.u.driveVideo).length;
     const questions = units.reduce((n, x) => n + qCount(x.u), 0);
     const groups = C().schedule.groups;
     const openGroups = groups.filter(g => g.status !== 'full').length;
@@ -541,7 +588,7 @@
       }).catch(() => recent.replaceChildren(h('p', { class: 'muted' }, 'تعذّر تحميل السجل.')));
     }
 
-    const missing = units.filter(x => !x.u.video).slice(0, 6);
+    const missing = units.filter(x => !(x.u.video || x.u.driveVideo)).slice(0, 6);
 
     return page('مرحباً أستاذ 👋', 'من هنا تتحكم في كل محتوى الموقع: الفيديوهات، الدروس والاختبارات، الأفواج والمراكز.',
       h('div', { class: 'stats' },
@@ -568,12 +615,12 @@
   /* ---------------------------------------------- الفيديوهات */
   function viewVideos() {
     const units = allUnits();
-    const n = units.filter(x => x.u.video).length;
+    const n = units.filter(x => x.u.video || x.u.driveVideo).length;
     const counter = h('b', null, `${n}/${units.length}`);
-    const recount = () => { counter.textContent = `${units.filter(x => x.u.video).length}/${units.length}`; };
+    const recount = () => { counter.textContent = `${units.filter(x => x.u.video || x.u.driveVideo).length}/${units.length}`; };
     return page('الفيديوهات', null,
       tip(h('b', null, 'طريقة إضافة فيديو: '),
-        'ارفع الفيديو على يوتيوب (يُنصح باختيار «غير مُدرج / Unlisted» حتى لا يظهر للعموم)، ثم اضغط «مشاركة» وانسخ الرابط والصقه أمام الوحدة. ',
+        'اختر لكل وحدة: «يوتيوب»، أو «فيديو خاص بالمنصة» (يُرفع على Google Drive ولا يظهر إلا داخل الموقع للتلاميذ المسجّلين). ثم الصق الرابط واضغط «حفظ ونشر». ',
         'وحدات فيها فيديو: ', counter),
       C().fields.map(f => card(`${f.title} — ${f.subtitle}`,
         f.units.length ? h('div', { class: 'vids' }, f.units.map(u => h('div', { class: 'vid' },
@@ -830,7 +877,7 @@
         listEditor(f.units, {
           itemTitle: (u) => `${u.code || '—'} · ${u.title || ''}`,
           badge: (u) => [
-            u.video ? h('span', { class: 'chip chip--ok' }, icon('video'), 'فيديو') : null,
+            (u.video || u.driveVideo) ? h('span', { class: 'chip chip--ok' }, icon('video'), u.driveVideo ? 'فيديو خاص' : 'فيديو') : null,
             u.levels ? h('span', { class: 'chip chip--gold' }, `${u.levels.length} مستويات`) : null,
             h('span', { class: 'chip chip--muted' }, `${qCount(u)} سؤال`)
           ],
@@ -1076,6 +1123,122 @@
         list.length ? h('p', { class: 'muted', style: 'margin-top:12px' }, 'بعد تعديل الاسم أو المجال اضغط «حفظ ونشر».') : null));
   }
 
+  /* ---------------------------------------------- التلاميذ (الدخول إلى الموقع) */
+  const MONTHS = ['جانفي', 'فيفري', 'مارس', 'أفريل', 'ماي', 'جوان', 'جويلية', 'أوت', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function dateSelects(obj) {
+    const sel = (k, first, items) => {
+      const s = h('select', null, h('option', { value: '' }, first), items.map(([v, l]) => h('option', { value: v }, l)));
+      s.value = obj[k] || '';
+      s.addEventListener('change', () => { obj[k] = s.value; });
+      return s;
+    };
+    const days = Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1).padStart(2, '0')]);
+    const mons = MONTHS.map((m, i) => [i + 1, `${String(i + 1).padStart(2, '0')} - ${m}`]);
+    const years = Array.from({ length: 16 }, (_, i) => [2014 - i, String(2014 - i)]);
+    return h('div', { class: 'dsel' }, sel('d', 'اليوم', days), sel('m', 'الشهر', mons), sel('y', 'السنة', years));
+  }
+  function randomSalt() {
+    return Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  const stuForm = { add: { name: '', alt: '' }, rm: { name: '' }, test: { name: '' }, bulk: '' };
+
+  function viewStudents() {
+    const A = window.MehiraAccess;
+    const d = C();
+    if (!d.access) d.access = { enabled: false, salt: randomSalt(), students: [] };
+    const acc = d.access;
+    if (!Array.isArray(acc.students)) acc.students = [];
+    const bk = (o) => A.birthKey(o.d, o.m, o.y);
+
+    async function addOne(name, key, alt) {
+      if (A.tokens(name).length < 2) return 'اكتب اللقب والاسم (كلمتان على الأقل)';
+      if (!key) return 'تاريخ الميلاد غير صحيح';
+      const rec = await A.makeRecord(acc.salt, name, [key], alt ? [alt] : []);
+      if (acc.students.some(s => s.id === rec.id)) return 'موجود مسبقاً';
+      rec.manual = true;
+      acc.students.push(rec);
+      return '';
+    }
+
+    const out = { add: h('div'), rm: h('div'), test: h('div'), bulk: h('div') };
+    const msg = (el, ok, text) => el.replaceChildren(h('p', { class: 'found ' + (ok ? 'ok' : 'no') }, text));
+
+    return page('التلاميذ', 'الموقع يُفتح فقط للتلاميذ المسجّلين: اللقب والاسم + تاريخ الميلاد.',
+      card('قفل الموقع',
+        h('div', { class: 'stu-count' }, h('b', null, acc.students.length), h('span', null, 'تلميذاً مسجّلاً')),
+        h('label', { class: 'check' }, bind(acc, 'enabled', { type: 'checkbox', rerender: true }),
+          'الموقع خاص بالتلاميذ المسجّلين فقط (مفعّل)'),
+        acc.enabled === false ? tip('القفل معطّل: أي شخص يستطيع فتح الموقع.') : null,
+        h('p', { class: 'muted', style: 'margin-top:10px' },
+          'لحماية التلاميذ، لا تُحفظ الأسماء ولا تواريخ الميلاد في الموقع، بل «بصمات» فقط. احتفظ بالقائمة الأصلية عندك (ملف Excel أو Google Sheets).')),
+      grid(2,
+        card('إضافة تلميذ',
+          fld('اللقب والاسم', bind(stuForm.add, 'name', { placeholder: 'مثال: Slaimi Wail', dir: 'auto' })),
+          fld('تاريخ الميلاد', dateSelects(stuForm.add)),
+          fld('كتابة أخرى للاسم (اختياري)', bind(stuForm.add, 'alt', { dir: 'auto', placeholder: 'مثلاً كما كتبه في الاستمارة' })),
+          h('div', { class: 'row-end' }, h('button', {
+            type: 'button', class: 'btn btn--primary btn--sm',
+            onclick: async () => {
+              const e = await addOne(stuForm.add.name, bk(stuForm.add), stuForm.add.alt);
+              if (e) { msg(out.add, false, e); return; }
+              markDirty();
+              toast('أُضيف ' + stuForm.add.name + ' — اضغط «حفظ ونشر»');
+              stuForm.add = { name: '', alt: '' };
+              rerender();
+            }
+          }, icon('plus'), 'إضافة')),
+          out.add),
+        card('تجربة الدخول',
+          h('p', { class: 'muted' }, 'تحقّق إن كان تلميذ يستطيع الدخول بهذه المعلومات.'),
+          fld('اللقب والاسم', bind(stuForm.test, 'name', { dir: 'auto' })),
+          fld('تاريخ الميلاد', dateSelects(stuForm.test)),
+          h('div', { class: 'row-end' }, h('button', {
+            type: 'button', class: 'btn btn--ghost btn--sm',
+            onclick: async () => {
+              const r = await A.check(acc, stuForm.test.name, bk(stuForm.test));
+              msg(out.test, !!r, r ? '✓ يستطيع الدخول' : '✗ غير موجود بهذا الاسم وهذا التاريخ');
+            }
+          }, icon('check'), 'تحقّق')),
+          out.test)),
+      grid(2,
+        card('حذف تلميذ',
+          h('p', { class: 'muted' }, 'أدخل اسمه وتاريخ ميلاده كما سُجّل.'),
+          fld('اللقب والاسم', bind(stuForm.rm, 'name', { dir: 'auto' })),
+          fld('تاريخ الميلاد', dateSelects(stuForm.rm)),
+          h('div', { class: 'row-end' }, h('button', {
+            type: 'button', class: 'btn btn--ghost btn--sm btn--danger',
+            onclick: async () => {
+              const r = await A.check(acc, stuForm.rm.name, bk(stuForm.rm));
+              if (!r) { msg(out.rm, false, 'غير موجود'); return; }
+              if (!confirm('حذف ' + stuForm.rm.name + ' من قائمة الدخول؟')) return;
+              acc.students = acc.students.filter(s => s.id !== r.id);
+              markDirty(); toast('حُذف — اضغط «حفظ ونشر»');
+              stuForm.rm = { name: '' }; rerender();
+            }
+          }, icon('trash'), 'حذف')),
+          out.rm),
+        card('إضافة قائمة دفعة واحدة',
+          h('p', { class: 'muted' }, 'سطر لكل تلميذ: اللقب والاسم ثم فاصلة ثم تاريخ الميلاد. مثال:'),
+          h('pre', { class: 'muted', dir: 'ltr' }, 'Slaimi Wail, 12/08/2010\nSehaba Hind, 19/07/2009'),
+          bind(stuForm, 'bulk', { type: 'textarea', rows: 5, dir: 'ltr' }),
+          h('div', { class: 'row-end' }, h('button', {
+            type: 'button', class: 'btn btn--ghost btn--sm',
+            onclick: async () => {
+              let ok = 0; const bad = [];
+              for (const line of stuForm.bulk.split('\n').map(s => s.trim()).filter(Boolean)) {
+                const m = line.match(/^(.+?)[,;\t]\s*(\S+)\s*$/);
+                const e = m ? await addOne(m[1], A.birthKey(m[2])) : 'صيغة غير صحيحة';
+                if (e) bad.push(`${line} ← ${e}`); else ok++;
+              }
+              if (ok) markDirty();
+              stuForm.bulk = bad.join('\n');
+              rerender();
+              toast(`أُضيف ${ok} تلميذ` + (bad.length ? ` · ${bad.length} سطر لم يُضف (بقي في الخانة)` : ''), bad.length ? 'err' : 'ok', 6000);
+            }
+          }, icon('upload'), 'إضافة القائمة')),
+          out.bulk)));
+  }
+
   /* ---------------------------------------------- الإعدادات */
   function viewSettings() {
     const importFile = h('input', { type: 'file', accept: '.js,.json', hidden: true });
@@ -1123,6 +1286,7 @@
     videos:   { t: 'الفيديوهات',         i: 'video', r: viewVideos },
     lessons:  { t: 'الدروس والاختبارات', i: 'book',  r: viewLessons },
     resources:{ t: 'الملخصات (PDF)',     i: 'download', r: viewResources },
+    students: { t: 'التلاميذ',           i: 'users', r: viewStudents },
     schedule: { t: 'الأفواج',            i: 'clock', r: viewSchedule },
     centers:  { t: 'المراكز',            i: 'pin',   r: viewCenters },
     general:  { t: 'معلومات عامة',       i: 'info',  r: viewGeneral },

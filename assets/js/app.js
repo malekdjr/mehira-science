@@ -385,7 +385,12 @@
 
     /* الفيديو */
     const p = $('#player');
-    if (unit.video) {
+    if (unit.driveVideo) {
+      /* فيديو خاص بالمنصة (Google Drive) */
+      p.innerHTML =
+        `<iframe src="https://drive.google.com/file/d/${encodeURIComponent(unit.driveVideo)}/preview"
+                 title="${esc(unit.title)}" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
+    } else if (unit.video) {
       p.innerHTML =
         `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(unit.video)}?rel=0"
                  title="${esc(unit.title)}" allowfullscreen

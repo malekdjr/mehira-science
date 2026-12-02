@@ -264,6 +264,23 @@ input[type=number]{width:100%; padding:10px 13px; border-radius:var(--r-sm); bor
 .file__tools{display:grid; gap:6px; flex:none}
 @media (max-width:640px){ .file{flex-wrap:wrap} .file__tools{display:flex; width:100%; justify-content:flex-end} }
 
+/* ============================================================ اختيار نوع الفيديو */
+.vtabs{display:inline-flex; gap:4px; padding:4px; border-radius:var(--r-pill); background:rgba(5,14,22,.6); border:1px solid var(--line-2); justify-self:start}
+.vtabs button{padding:7px 16px; border-radius:var(--r-pill); font-family:var(--f-head); font-weight:700; font-size:.84rem; color:var(--fg-dim)}
+.vtabs button.is-on{background:var(--grad); color:#042033}
+.vhelp{font-size:.8rem; color:var(--fg-faint); line-height:1.7}
+.vhelp b{color:var(--fg-dim)}
+.yt__drive{display:grid; place-items:center; gap:2px; color:var(--sky)}
+.yt__drive small{font-size:.7rem; font-weight:700}
+
+/* ============================================================ التلاميذ */
+.stu-count{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.stu-count b{font-family:var(--f-head); font-size:2.2rem; font-weight:900; background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent}
+.dsel{display:grid; grid-template-columns:1fr 1.5fr 1.1fr; gap:8px}
+.found{margin-top:12px; padding:10px 14px; border-radius:var(--r-sm); font-weight:700}
+.found.ok{background:rgba(21,184,107,.12); color:#43E09A}
+.found.no{background:rgba(255,107,129,.1); color:var(--rose)}
+
 /* لا تتمدد الأعمدة بسبب العناوين الطويلة */
 .page,.list,.rows,.vids,.strs,.opts,.recent,.qed,.ued{grid-template-columns:minmax(0,1fr)}
 .qed,.ued{display:grid}
