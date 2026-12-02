@@ -496,11 +496,11 @@
         ? 'رابط غير صالح — من Google Drive: «مشاركة» ← «نسخ الرابط»'
         : 'رابط غير صالح — انسخ الرابط من زر «مشاركة» في يوتيوب';
       help.replaceChildren(...(mode === 'drive' ? [
+        CFG.videoFolder ? h('a', { class: 'btn btn--ghost btn--sm vfolder', href: CFG.videoFolder, target: '_blank', rel: 'noopener' }, icon('upload'), 'فتح مجلد الفيديوهات (Google Drive)') : null,
         h('b', null, 'فيديو خاص بالمنصة (لا يظهر على يوتيوب): '),
-        '1) ارفع الفيديو إلى Google Drive. ',
-        '2) زر «مشاركة» ← «أي شخص لديه الرابط» (عارض). ',
-        '3) ⚙️ في نفس النافذة أزل علامة «يمكن للعارضين التنزيل». ',
-        '4) «نسخ الرابط» والصقه هنا.'
+        '1) ارفع الفيديو إلى مجلد الفيديوهات. ',
+        '2) اضغط على الفيديو بالزر الأيمن (أو ⋮ في الهاتف) ← «مشاركة» ← «نسخ الرابط». ',
+        '3) الصق الرابط هنا ثم «حفظ ونشر».'
       ] : [h('b', null, 'يوتيوب: '), 'يُنصح باختيار «غير مُدرج / Unlisted» عند الرفع.']));
       tabs.querySelectorAll('button').forEach(b => b.classList.toggle('is-on', b.dataset.m === mode));
       input.classList.remove('is-bad');
@@ -1486,9 +1486,23 @@
     return '';
   }
 
-  /* كلمة المرور تفكّ تشفير رمز GitHub المحفوظ في config.js (AES-GCM + PBKDF2) */
+  /* رابط التفعيل (#k=...) يحفظ مفتاحاً مشفّراً على هذا الجهاز فقط.
+     كلمة مرور الأستاذ تفكّ تشفيره (AES-GCM + PBKDF2). لا شيء منه في ملفات الموقع. */
+  const VAULT = 'mehira.admin.vault';
+  (function takeActivationLink() {
+    const m = location.hash.match(/^#k=([A-Za-z0-9_-]+)$/);
+    if (!m) return;
+    try {
+      const json = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+      const v = JSON.parse(json);
+      if (v.data && v.salt && v.iv) localStorage.setItem(VAULT, json);
+    } catch (e) { /* رابط غير صالح */ }
+    history.replaceState(null, '', location.pathname);
+  })();
+  const vault = () => { try { return JSON.parse(localStorage.getItem(VAULT)); } catch (e) { return null; } };
+
   async function unlock(password) {
-    const L = CFG.lock;
+    const L = vault() || CFG.lock;
     const bytes = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
     const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
     const key = await crypto.subtle.deriveKey(
@@ -1505,7 +1519,8 @@
   }
 
   function login(errMsg) {
-    const locked = !!(CFG.lock && CFG.lock.data && window.crypto && crypto.subtle);
+    const V = vault() || CFG.lock;
+    const locked = !!(V && V.data && window.crypto && crypto.subtle);
     const pwIn = locked ? h('input', { type: 'password', dir: 'ltr', autocomplete: 'current-password' }) : null;
     const repoIn = h('input', { type: 'text', dir: 'ltr', placeholder: 'owner/repo', required: true, autocomplete: 'off' });
     repoIn.value = guessRepo();
@@ -1518,12 +1533,13 @@
     repoIn.addEventListener('input', () => { const [o, r] = repoIn.value.split('/'); link.href = tokenLink(o, r); });
 
     const form = h('form', { class: 'login__form' },
-      locked ? fld('كلمة المرور', pwIn) : fld('رمز الدخول (GitHub Token)', tokIn),
-      h('label', { class: 'check' }, remember, 'تذكّرني على هذا الجهاز'),
+      locked ? fld('كلمة المرور', pwIn)
+        : h('p', { class: 'login__err' }, 'هذا الجهاز غير مفعّل بعد. افتح «رابط التفعيل» مرة واحدة على هذا الجهاز، ثم أدخل كلمة المرور.'),
+      locked ? null : h('label', { class: 'check' }, remember, 'تذكّرني على هذا الجهاز'),
       err, btn,
-      h('details', { class: 'login__adv', open: repoIn.value ? null : true },
-        h('summary', null, locked ? 'الدخول برمز GitHub' : 'المستودع'),
-        locked ? fld('رمز الدخول (GitHub Token)', tokIn) : null,
+      h('details', { class: 'login__adv' },
+        h('summary', null, 'خيارات متقدّمة'),
+        fld('رمز الدخول (GitHub Token)', tokIn),
         fld('حساب/مستودع GitHub', repoIn)));
 
     form.addEventListener('submit', async (e) => {
@@ -1537,7 +1553,8 @@
       try {
         const token = usePw ? await unlock(pwIn.value) : tokIn.value.trim();
         await connect(owner, repo, token);
-        (remember.checked ? localStorage : sessionStorage).setItem(KEY.token, token);
+        /* بكلمة المرور: الجلسة فقط. بالرمز: حسب «تذكّرني» */
+        (!usePw && remember.checked ? localStorage : sessionStorage).setItem(KEY.token, token);
         localStorage.setItem(KEY.repo, owner + '/' + repo);
         start();
       } catch (ex) {
@@ -1556,7 +1573,7 @@
         h('h1', null, 'لوحة التحكم'),
         h('p', { class: 'muted' }, 'سجّل الدخول لإدارة الفيديوهات، الدروس، الأفواج والمراكز.'),
         form,
-        locked ? null : h('details', { class: 'login__help' },
+        h('details', { class: 'login__help', hidden: true },
           h('summary', null, 'كيف أحصل على رمز الدخول؟'),
           h('ol', null,
             h('li', null, link, ' (سجّل الدخول بحساب GitHub صاحب الموقع).'),
@@ -1568,7 +1585,7 @@
           type: 'button', class: 'login__demo',
           onclick: async () => { try { await demo(); start(); } catch (e) { toast(e.message, 'err'); } }
         }, 'تجربة اللوحة بدون حفظ'))));
-    (locked ? pwIn : repoIn.value ? tokIn : repoIn).focus();
+    if (locked) pwIn.focus();
   }
 
   function start() {

@@ -270,6 +270,7 @@ input[type=number]{width:100%; padding:10px 13px; border-radius:var(--r-sm); bor
 .vtabs button.is-on{background:var(--grad); color:#042033}
 .vhelp{font-size:.8rem; color:var(--fg-faint); line-height:1.7}
 .vhelp b{color:var(--fg-dim)}
+.vhelp .vfolder{display:flex; width:max-content; margin-bottom:8px}
 .yt__drive{display:grid; place-items:center; gap:2px; color:var(--sky)}
 .yt__drive small{font-size:.7rem; font-weight:700}
 
